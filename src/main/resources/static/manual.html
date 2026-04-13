@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手工地址修正</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="manual-page">
+<div class="page-shell">
+    <header class="hero-card">
+        <div>
+            <p class="eyebrow">苏州市体检地图系统</p>
+            <h1>手工地址修正</h1>
+            <p class="hero-text">
+                为失败记录补充手工地址，并使用修正后的地址重新执行高德地理编码。
+            </p>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-secondary" href="/index.html">返回导入页</a>
+            <a class="btn btn-primary" href="/map.html">打开地图</a>
+        </div>
+    </header>
+
+    <section class="card manual-toolbar">
+        <div>
+            <h2>修正流程说明</h2>
+            <p>地理编码优先级：<strong>手工地址</strong> -> Excel 地址字段 -> 单位名称。</p>
+        </div>
+        <div class="toolbar">
+            <button id="refreshManualPageBtn" type="button" class="btn btn-secondary">刷新失败列表</button>
+        </div>
+    </section>
+
+    <div id="manualMessage" class="message-box hidden"></div>
+
+    <main class="manual-layout">
+        <section class="card">
+            <div class="card-header">
+                <h2>失败记录列表</h2>
+                <p id="failedListMeta">正在加载失败记录...</p>
+            </div>
+            <div id="failedRecordList" class="record-list">
+                <div class="empty-state">正在加载失败记录...</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>修正详情</h2>
+                <p>从左侧选择一条失败记录，并在这里填写手工地址。</p>
+            </div>
+
+            <div id="manualEmptyState" class="empty-state">
+                请选择一条失败记录开始编辑。
+            </div>
+
+            <form id="manualAddressForm" class="manual-form hidden">
+                <input type="hidden" id="recordId">
+
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">单位编码</span>
+                        <strong id="detailOrgCode">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">单位名称</span>
+                        <strong id="detailOrgName">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">体检人数</span>
+                        <strong id="detailCheckupCount">0</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">编码状态</span>
+                        <strong id="detailStatusBadge" class="status-badge">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">来源文件</span>
+                        <strong id="detailSourceFile">-</strong>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">坐标</span>
+                        <strong id="detailCoordinates">-</strong>
+                    </div>
+                </div>
+
+                <div class="detail-stack">
+                    <label class="form-label" for="detailInputAddress">预留地址字段</label>
+                    <div id="detailInputAddress" class="readonly-box">-</div>
+                </div>
+
+                <div class="detail-stack">
+                    <label class="form-label" for="manualAddress">手工地址</label>
+                    <textarea id="manualAddress" rows="4" placeholder="请输入修正后的苏州地址"></textarea>
+                </div>
+
+                <div class="detail-stack">
+                    <label class="form-label" for="detailResolvedAddress">解析地址</label>
+                    <div id="detailResolvedAddress" class="readonly-box">-</div>
+                </div>
+
+                <div class="detail-stack">
+                    <label class="form-label" for="detailGeocodeMessage">编码提示</label>
+                    <div id="detailGeocodeMessage" class="readonly-box">-</div>
+                </div>
+
+                <div class="toolbar">
+                    <button id="saveManualAddressBtn" type="submit" class="btn btn-secondary">保存手工地址</button>
+                    <button id="saveAndReGeocodeBtn" type="button" class="btn btn-primary">保存并重新编码</button>
+                    <button id="clearManualAddressBtn" type="button" class="btn btn-danger">清空手工地址</button>
+                </div>
+            </form>
+        </section>
+    </main>
+</div>
+
+<script src="/manual.js"></script>
+</body>
+</html>

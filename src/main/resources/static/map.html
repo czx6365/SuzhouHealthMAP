@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>苏州市体检地图</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="map-page">
+<div class="map-shell">
+    <header class="map-header card">
+        <div>
+            <p class="eyebrow">苏州市体检地图系统</p>
+            <h1>高德地图点位展示</h1>
+            <p class="hero-text">地图仅展示已成功地理编码且坐标有效的单位记录。</p>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-secondary" href="/index.html">返回导入页</a>
+        </div>
+    </header>
+
+    <section class="card map-toolbar">
+        <div class="filter-group">
+            <label>
+                <span>最小人数</span>
+                <input id="minCount" type="number" min="0" placeholder="0">
+            </label>
+            <label>
+                <span>最大人数</span>
+                <input id="maxCount" type="number" min="0" placeholder="不限">
+            </label>
+        </div>
+        <div class="toolbar">
+            <button id="applyFilterBtn" class="btn btn-primary" type="button">应用筛选</button>
+            <button id="resetFilterBtn" class="btn btn-secondary" type="button">重置筛选</button>
+        </div>
+        <div id="mapSummary" class="map-summary">等待加载地图数据...</div>
+    </section>
+
+    <section class="map-wrapper">
+        <div id="mapStatus" class="map-status">正在加载地图配置...</div>
+        <div id="mapLegend" class="legend-card">
+            <h3>图例</h3>
+            <div class="legend-row">
+                <span class="legend-circle legend-small"></span>
+                <span>小圆点 = 人数较少</span>
+            </div>
+            <div class="legend-row">
+                <span class="legend-circle legend-large"></span>
+                <span>大圆点 = 人数较多</span>
+            </div>
+        </div>
+        <div id="map"></div>
+    </section>
+</div>
+
+<script src="/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>苏州市体检地图系统</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="app-page">
+<div class="page-shell">
+    <header class="hero-card">
+        <div>
+            <p class="eyebrow">苏州市体检地图系统</p>
+            <h1>Excel 导入与地理编码面板</h1>
+            <p class="hero-text">
+                上传体检单位 Excel，调用高德地图解析坐标，查看失败记录，并在苏州地图上展示成功点位。
+            </p>
+        </div>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="/map.html">打开地图</a>
+            <a class="btn btn-secondary" href="/manual.html">手工修正地址</a>
+            <a class="btn btn-secondary" href="#failed-section">查看失败记录</a>
+        </div>
+    </header>
+
+    <main class="content-grid">
+        <section class="card">
+            <div class="card-header">
+                <h2>上传 Excel</h2>
+                <p>支持 `.xlsx` 格式。系统会读取首个有效工作表，并使用“苏州 + 单位名称”进行地理编码。</p>
+            </div>
+            <form id="uploadForm" class="upload-form">
+                <label class="file-picker">
+                    <span>选择 Excel 文件</span>
+                    <input type="file" id="excelFile" name="file" accept=".xlsx" required>
+                </label>
+                <button type="submit" class="btn btn-primary">上传并导入</button>
+            </form>
+            <div id="uploadMessage" class="message-box hidden"></div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>当前数据库统计</h2>
+                <p>以下统计反映当前 MySQL 中已保存的全部记录。</p>
+            </div>
+            <div id="currentStats" class="summary-grid">
+                <div class="summary-item">
+                    <span class="summary-label">总行数</span>
+                    <strong id="statTotalRows">0</strong>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">成功数</span>
+                    <strong id="statSuccessCount">0</strong>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">失败数</span>
+                    <strong id="statFailedCount">0</strong>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">体检总人数</span>
+                    <strong id="statTotalCheckupCount">0</strong>
+                </div>
+            </div>
+            <div class="toolbar">
+                <button id="refreshStatsBtn" type="button" class="btn btn-secondary">刷新统计</button>
+                <button id="deleteAllBtn" type="button" class="btn btn-danger">清空全部记录</button>
+            </div>
+        </section>
+
+        <section class="card wide-card">
+            <div class="card-header">
+                <h2>最近一次导入结果</h2>
+                <p>上传成功后会立即刷新这里的汇总信息。</p>
+            </div>
+            <div id="latestImportSummary" class="latest-import empty-state">
+                当前浏览器会话中还没有执行导入。
+            </div>
+        </section>
+
+        <section id="failed-section" class="card wide-card">
+            <div class="card-header">
+                <h2>地理编码失败记录</h2>
+                <p>即使高德编码失败，记录也会保留。系统会自动节流和重试，但如果仍提示限流，建议稍后批量重试，或进入手工修正页面补充更精确地址。</p>
+            </div>
+            <div class="toolbar">
+                <button id="refreshFailedBtn" type="button" class="btn btn-secondary">刷新失败记录</button>
+                <div class="batch-actions">
+                    <label class="mini-input-group" for="failedBatchLimit">
+                        <span>批量条数</span>
+                        <input id="failedBatchLimit" type="number" min="1" max="200" value="30">
+                    </label>
+                    <button id="batchReGeocodeBtn" type="button" class="btn btn-primary">批量重新编码失败记录</button>
+                </div>
+            </div>
+            <div class="tip-card">
+                <strong>建议：</strong>
+                如果提示 <code>CUQPS_HAS_EXCEEDED_THE_LIMIT</code>，说明当前是高德访问频率限制，不是单位名称本身一定有问题。
+                等待片刻后批量重试，成功率会比连续手点更高。
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>单位编码</th>
+                        <th>单位名称</th>
+                        <th>体检人数</th>
+                        <th>手工地址</th>
+                        <th>提示信息</th>
+                        <th>来源文件</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="failedRecordsBody">
+                    <tr>
+                        <td colspan="8" class="empty-table">正在加载失败记录...</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

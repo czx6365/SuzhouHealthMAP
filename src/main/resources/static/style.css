@@ -408,6 +408,34 @@ h2 {
     height: 26px;
 }
 
+.legend-triangle {
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    filter: drop-shadow(0 3px 6px rgba(29, 78, 216, 0.28));
+}
+
+.custom-map-marker {
+    width: var(--marker-size);
+    height: var(--marker-size);
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.custom-map-marker-triangle {
+    background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 100%);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    border-radius: 2px;
+    box-shadow: inset 0 -2px 0 rgba(10, 37, 99, 0.16);
+    filter: drop-shadow(0 6px 10px rgba(29, 78, 216, 0.32));
+    transform-origin: center bottom;
+}
+
+.custom-map-marker-triangle.is-hovered {
+    transform: scale(1.12);
+    filter: drop-shadow(0 8px 14px rgba(29, 78, 216, 0.42));
+}
+
 .info-card h4 {
     margin-bottom: 10px;
 }
@@ -415,6 +443,17 @@ h2 {
 .info-card p {
     margin-bottom: 6px;
     color: #344256;
+}
+
+.info-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.12);
+    color: #1d4ed8;
+    font-size: 0.84rem;
+    font-weight: 700;
 }
 
 .manual-layout {

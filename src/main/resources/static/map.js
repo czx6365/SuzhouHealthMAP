@@ -1,7 +1,90 @@
+const SPECIAL_HOSPITAL_NAMES = new Set([
+    "苏州大学附属第二医院",
+    "苏州大学附属第四医院",
+    "苏州市立医院山塘院区",
+    "苏州市立医院本部",
+    "苏州市立医院东区",
+    "苏州市立医院太湖分院",
+    "苏州市康养医疗集团"
+].map(normalizeOrgName));
+
+const FIXED_SPECIAL_HOSPITALS = [
+    {
+        id: "fixed-suda-second",
+        orgCode: "FIXED-001",
+        orgName: "苏州大学附属第二医院",
+        checkupCount: null,
+        resolvedAddress: "三香路1055号",
+        longitude: 120.584395,
+        latitude: 31.295238,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-suda-fourth",
+        orgCode: "FIXED-002",
+        orgName: "苏州大学附属第四医院",
+        checkupCount: null,
+        resolvedAddress: "崇文路9号",
+        longitude: 120.742447,
+        latitude: 31.266791,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-shantang",
+        orgCode: "FIXED-003",
+        orgName: "苏州市立医院山塘院区",
+        checkupCount: null,
+        resolvedAddress: "广济路242号",
+        longitude: 120.603464,
+        latitude: 31.321736,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-main",
+        orgCode: "FIXED-004",
+        orgName: "苏州市立医院本部",
+        checkupCount: null,
+        resolvedAddress: "道前街26号",
+        longitude: 120.621205,
+        latitude: 31.302023,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-east",
+        orgCode: "FIXED-005",
+        orgName: "苏州市立医院东区",
+        checkupCount: null,
+        resolvedAddress: "白塔西路16号",
+        longitude: 120.626775,
+        latitude: 31.318828,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-taihu",
+        orgCode: "FIXED-006",
+        orgName: "苏州市立医院太湖分院",
+        checkupCount: null,
+        resolvedAddress: "天鹅荡路80号",
+        longitude: 120.577149,
+        latitude: 31.190997,
+        isFixedSpecialHospital: true
+    },
+    {
+        id: "fixed-kangyang",
+        orgCode: "FIXED-007",
+        orgName: "苏州市康养医疗集团",
+        checkupCount: null,
+        resolvedAddress: "金山东路79号苏州龙湖中心F30层",
+        longitude: 120.556299,
+        latitude: 31.296109,
+        isFixedSpecialHospital: true
+    }
+];
+
 const mapState = {
     map: null,
     infoWindow: null,
-    circles: [],
+    overlays: [],
     points: [],
     baseMapReady: false,
     baseMapWatchdog: null
@@ -49,11 +132,12 @@ async function loadMapPoints() {
         }
 
         const payload = await requestJson(url.toString());
-        mapState.points = payload.data || [];
+        mapState.points = mergeMapPoints(payload.data || []);
         renderPoints(mapState.points);
     } catch (error) {
-        clearCircles();
-        setMapStatus(error.message, true);
+        mapState.points = mergeMapPoints([]);
+        renderPoints(mapState.points);
+        setMapStatus(`固定医院已显示，导入点位加载失败：${error.message}`, true);
     }
 }
 
@@ -81,7 +165,7 @@ function initMap() {
 }
 
 function renderPoints(points) {
-    clearCircles();
+    clearOverlays();
 
     if (!points.length) {
         setMapStatus("当前筛选条件下没有可展示的成功编码记录。", false);
@@ -92,58 +176,113 @@ function renderPoints(points) {
     }
 
     points.forEach((point) => {
-        const radius = calculateRadius(point.checkupCount || 0);
-        const circle = new AMap.CircleMarker({
-            center: [Number(point.longitude), Number(point.latitude)],
-            radius,
-            fillColor: "#d92d20",
-            fillOpacity: 0.58,
-            strokeColor: "#7a0916",
-            strokeWeight: 1.5,
-            strokeOpacity: 0.9,
-            cursor: "pointer",
-            zIndex: 110
-        });
+        const overlay = isSpecialHospital(point.orgName)
+            ? createSpecialHospitalMarker(point)
+            : createDefaultCircle(point);
 
-        circle.setExtData({
-            point,
-            baseRadius: radius
-        });
-        circle.setMap(mapState.map);
-
-        circle.on("mouseover", () => {
-            const data = circle.getExtData();
-            circle.setOptions({
-                radius: data.baseRadius + 3,
-                fillOpacity: 0.88,
-                strokeWeight: 3
-            });
-            showInfoWindow(point);
-        });
-
-        circle.on("mouseout", () => {
-            const data = circle.getExtData();
-            circle.setOptions({
-                radius: data.baseRadius,
-                fillOpacity: 0.58,
-                strokeWeight: 1.5
-            });
-        });
-
-        circle.on("click", () => showInfoWindow(point));
-        mapState.circles.push(circle);
+        mapState.overlays.push(overlay);
     });
 
-    mapState.map.setFitView(mapState.circles, false, [80, 80, 80, 80]);
-    document.getElementById("mapSummary").textContent = `当前展示 ${points.length} 个点位。`;
+    const fixedCount = points.filter((point) => point.isFixedSpecialHospital).length;
+    const importedCount = Math.max(0, points.length - fixedCount);
+    mapState.map.setFitView(mapState.overlays, false, [80, 80, 80, 80]);
+    document.getElementById("mapSummary").textContent =
+        fixedCount > 0
+            ? `当前展示 ${points.length} 个点位，其中 ${fixedCount} 个固定医院为蓝色三角${importedCount > 0 ? `，${importedCount} 个来自导入数据` : ""}。`
+            : `当前展示 ${points.length} 个点位。`;
     setMapStatus("地图点位加载完成。", false);
 }
 
+function createDefaultCircle(point) {
+    const radius = calculateRadius(point.checkupCount || 0);
+    const circle = new AMap.CircleMarker({
+        center: [Number(point.longitude), Number(point.latitude)],
+        radius,
+        fillColor: "#d92d20",
+        fillOpacity: 0.58,
+        strokeColor: "#7a0916",
+        strokeWeight: 1.5,
+        strokeOpacity: 0.9,
+        cursor: "pointer",
+        zIndex: 110
+    });
+
+    circle.setExtData({
+        point,
+        baseRadius: radius
+    });
+    circle.setMap(mapState.map);
+
+    circle.on("mouseover", () => {
+        const data = circle.getExtData();
+        circle.setOptions({
+            radius: data.baseRadius + 3,
+            fillOpacity: 0.88,
+            strokeWeight: 3
+        });
+        showInfoWindow(point);
+    });
+
+    circle.on("mouseout", () => {
+        const data = circle.getExtData();
+        circle.setOptions({
+            radius: data.baseRadius,
+            fillOpacity: 0.58,
+            strokeWeight: 1.5
+        });
+    });
+
+    circle.on("click", () => showInfoWindow(point));
+    return circle;
+}
+
+function createSpecialHospitalMarker(point) {
+    const size = calculateTriangleSize(point.checkupCount || 0);
+    const marker = new AMap.Marker({
+        position: [Number(point.longitude), Number(point.latitude)],
+        offset: new AMap.Pixel(Math.round(size / -2), -size),
+        content: createTriangleMarkerHtml(size, false),
+        cursor: "pointer",
+        zIndex: 140
+    });
+
+    marker.setExtData({
+        point,
+        baseSize: size
+    });
+    marker.setMap(mapState.map);
+
+    marker.on("mouseover", () => {
+        const data = marker.getExtData();
+        marker.setContent(createTriangleMarkerHtml(data.baseSize, true));
+        showInfoWindow(point);
+    });
+
+    marker.on("mouseout", () => {
+        const data = marker.getExtData();
+        marker.setContent(createTriangleMarkerHtml(data.baseSize, false));
+    });
+
+    marker.on("click", () => showInfoWindow(point));
+    return marker;
+}
+
+function createTriangleMarkerHtml(size, hovered) {
+    const stateClass = hovered ? " is-hovered" : "";
+    return `
+        <div class="custom-map-marker custom-map-marker-triangle${stateClass}" style="--marker-size:${size}px;"></div>
+    `;
+}
+
 function showInfoWindow(point) {
+    const specialTag = isSpecialHospital(point.orgName)
+        ? `<p><strong>标记类型：</strong><span class="info-tag">${point.isFixedSpecialHospital ? "固定医院蓝色三角" : "蓝色三角重点医院"}</span></p>`
+        : "";
     const content = `
         <div class="info-card">
             <h4>${escapeHtml(point.orgName || "")}</h4>
-            <p><strong>体检人数：</strong>${formatNumber(point.checkupCount || 0)}</p>
+            ${specialTag}
+            <p><strong>体检人数：</strong>${formatCheckupCount(point.checkupCount)}</p>
             <p><strong>解析地址：</strong>${escapeHtml(point.resolvedAddress || "-")}</p>
             <p><strong>坐标：</strong>${Number(point.longitude).toFixed(6)}, ${Number(point.latitude).toFixed(6)}</p>
         </div>
@@ -158,9 +297,13 @@ function calculateRadius(count) {
     return Math.min(24, Math.max(6, 6 + Math.sqrt(safeCount) * 0.45));
 }
 
-function clearCircles() {
-    mapState.circles.forEach((circle) => circle.setMap(null));
-    mapState.circles = [];
+function calculateTriangleSize(count) {
+    return Math.round(calculateRadius(count) * 2 + 8);
+}
+
+function clearOverlays() {
+    mapState.overlays.forEach((overlay) => overlay.setMap(null));
+    mapState.overlays = [];
     if (mapState.infoWindow) {
         mapState.infoWindow.close();
     }
@@ -211,6 +354,41 @@ function setMapStatus(text, isError) {
     status.className = isError ? "map-status error" : "map-status";
 }
 
+function mergeMapPoints(dynamicPoints) {
+    const merged = new Map();
+
+    FIXED_SPECIAL_HOSPITALS.forEach((point) => {
+        merged.set(normalizeOrgName(point.orgName), { ...point });
+    });
+
+    dynamicPoints.forEach((point) => {
+        const key = normalizeOrgName(point.orgName);
+        if (!merged.has(key)) {
+            merged.set(key, point);
+            return;
+        }
+
+        const fixedPoint = merged.get(key);
+        merged.set(key, {
+            ...point,
+            ...fixedPoint,
+            checkupCount: point.checkupCount ?? fixedPoint.checkupCount,
+            resolvedAddress: fixedPoint.resolvedAddress || point.resolvedAddress,
+            isFixedSpecialHospital: true
+        });
+    });
+
+    return Array.from(merged.values());
+}
+
+function isSpecialHospital(orgName) {
+    return SPECIAL_HOSPITAL_NAMES.has(normalizeOrgName(orgName));
+}
+
+function normalizeOrgName(value) {
+    return String(value || "").replace(/\s+/g, "").trim();
+}
+
 function loadAmapScript(key) {
     return new Promise((resolve, reject) => {
         if (window.AMap) {
@@ -241,6 +419,13 @@ async function requestJson(url, options = {}) {
 
 function formatNumber(value) {
     return new Intl.NumberFormat("zh-CN").format(Number(value || 0));
+}
+
+function formatCheckupCount(value) {
+    if (value === null || value === undefined || value === "") {
+        return "-";
+    }
+    return formatNumber(value);
 }
 
 function escapeHtml(value) {

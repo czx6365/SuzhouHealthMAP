@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/suzhou_health_map?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: 123456
+    password: Czx050427.
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     open-in-view: false
@@ -28,8 +28,9 @@ spring:
     time-zone: Asia/Shanghai
 
 amap:
-  web-service-key: ${AMAP_WEB_SERVICE_KEY:请替换为你的高德Web服务Key}
-  js-key: ${AMAP_JS_KEY:请替换为你的高德JSKey}
+  js-key: ${AMAP_JS_KEY:c0e5d2cfbca61b4aaba2d5c842ca16ec}
+  js-security-code: ${AMAP_JS_SECURITY_CODE:29a2552ada703baebc01a8ce264d8df7}
+  web-service-key: ${AMAP_WEB_SERVICE_KEY:51ef2d63cadad93526e5902a3d0a3de4}
   geocode-url: https://restapi.amap.com/v3/geocode/geo
   search-prefix: 苏州
   city-name: 苏州市
